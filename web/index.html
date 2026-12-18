@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Detección de fraude en pagos v1.0.0 - Demo</title>
+<script>
+try{var t=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: dark)").matches?"oscuro":"claro");document.documentElement.dataset.tema=t;}catch(e){}
+</script>
+<style>
+:root{--fondo:#e9ebf1;--tarjeta:#fff;--texto:#1b2230;--suave:#6a7385;--borde:#d3d8e2;--campo:#fff;--acento:#0e9bb5;--acento-s:rgba(14,155,181,.22);
+--error:#e5384a;--error-s:rgba(229,56,74,.2);--ok:#2fa44f;--ok-s:rgba(47,164,79,.2);--deshab:#e3e6ec;--sombra:0 1px 3px rgba(20,30,50,.08);--tabla:#f4f6fa}
+html[data-tema="oscuro"]{--fondo:#10141c;--tarjeta:#1a202c;--texto:#e7eaf1;--suave:#98a1b3;--borde:#2f3849;--campo:#121722;--acento:#2cc0dc;--acento-s:rgba(44,192,220,.25);
+--error:#ff6b78;--error-s:rgba(255,107,120,.25);--ok:#55c878;--ok-s:rgba(85,200,120,.25);--deshab:#232b3a;--sombra:none;--tabla:#202838}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;transition:background .2s,color .2s}
+.contenedor{max-width:1120px;margin:0 auto;padding:18px 16px 40px}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0}.sub{color:var(--suave);font-size:12px;margin-top:2px}
+.tarjeta{background:var(--tarjeta);border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sombra);border:1px solid var(--borde)}
+.tarjeta h2{font-size:17px;margin:0 0 12px}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 16px}
+.campo{display:flex;flex-direction:column;gap:4px;position:relative}
+.campo>label,.etq{font-size:12.5px;font-weight:600}
+.caja{position:relative}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;font:inherit;color:var(--texto);background:var(--campo);border:1px solid var(--borde);border-radius:6px;padding:9px 34px 9px 11px;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea{padding:9px 11px;resize:vertical;min-height:64px}
+input::placeholder,textarea::placeholder{color:var(--suave);opacity:.7}
+input:hover,select:hover,textarea:hover{border-color:var(--acento)}
+input:focus,select:focus,textarea:focus{border-color:var(--acento);box-shadow:0 0 0 3px var(--acento-s)}
+select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236a7385' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.ayuda{font-size:11.5px;color:var(--suave);min-height:15px}
+.icono{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.campo.error input{border-color:var(--error)}.campo.error input:focus{box-shadow:0 0 0 3px var(--error-s)}
+.campo.error .ayuda{color:var(--error)}.campo.error .icono{display:flex;background:var(--error)}
+.campo.valido input{border-color:var(--ok)}.campo.valido input:focus{box-shadow:0 0 0 3px var(--ok-s)}
+.campo.valido .icono{display:flex;background:none;color:var(--ok);font-size:15px}
+.campo.buscar input{padding-left:34px}.lupa{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--suave);font-size:14px}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:8px 14px;border:1px solid var(--borde);background:var(--campo);color:var(--texto);transition:all .15s}
+button:hover{border-color:var(--acento);color:var(--acento)}button:focus-visible{outline:none;box-shadow:0 0 0 3px var(--acento-s)}
+button.primario{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:600}button.primario:hover{filter:brightness(1.08);color:#fff}
+button.peligro{border-color:var(--error);color:var(--error)}button.peligro:hover{background:var(--error);color:#fff}
+button:disabled{background:var(--deshab);color:var(--suave);cursor:not-allowed;border-color:var(--borde)}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.interruptor{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding-top:6px}
+.interruptor input{position:absolute;opacity:0;width:0;height:0}
+.pista{width:42px;height:24px;border-radius:12px;background:#aab2c2;position:relative;transition:background .2s;flex:none}
+.pista::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.interruptor input:checked+.pista{background:var(--acento)}.interruptor input:checked+.pista::after{left:21px}
+.interruptor input:focus-visible+.pista{box-shadow:0 0 0 3px var(--acento-s)}
+.radio{display:inline-flex;align-items:center;gap:6px;margin-right:12px;cursor:pointer}.radio input{accent-color:var(--acento)}
+.tabla-w{overflow-x:auto;margin-top:10px;border:1px solid var(--borde);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--tabla);text-align:left;font-weight:600}th,td{padding:8px 10px;border-bottom:1px solid var(--borde);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600}
+.b-ok{background:var(--ok-s);color:var(--ok)}.b-mal{background:var(--error-s);color:var(--error)}.b-neutro{background:var(--deshab);color:var(--suave)}
+pre{background:var(--tabla);border:1px solid var(--borde);border-radius:8px;padding:10px;overflow:auto;font-size:12px;margin:10px 0 0;max-height:260px}
+.estado{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--suave)}.punto{width:9px;height:9px;border-radius:50%;background:#aab2c2}
+.punto.on{background:var(--ok)}.punto.off{background:var(--error)}
+.matriz{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.m{border:1px solid var(--borde);border-radius:8px;padding:10px 12px;background:var(--tabla)}.m b{display:block;font-size:22px}.m span{font-size:12px;color:var(--suave)}
+.nota{font-size:12px;color:var(--suave);margin-top:8px}
+.tema-btn{display:flex;align-items:center;gap:8px;font-weight:600}
+</style></head>
+<body><div class="contenedor">
+
+<div class="barra">
+ <div><h1>Sistema de ventas con detección de fraude en pagos</h1>
+ <div class="sub">v1.0.0 · Datos sintéticos, sin pagos ni tarjetas reales · <span class="estado"><span class="punto" id="pt"></span><span id="salud">comprobando...</span></span></div></div>
+ <button class="tema-btn" id="tema" onclick="cambiarTema()" aria-label="Cambiar entre modo claro y oscuro"><span id="tema-i"></span><span id="tema-t"></span></button>
+</div>
+
+<div class="tarjeta">
+ <h2>1. Conexión y credenciales</h2>
+ <div class="rejilla">
+  <div class="campo"><label for="api">URL de la API</label><input id="api" type="text" placeholder="Vacío si abrió esta página desde la API"><div class="ayuda">Ej.: https://tu-servicio.onrender.com</div></div>
+  <div class="campo"><label for="kop">Clave operador</label><input id="kop" type="password" autocomplete="off" placeholder="X-API-Key operador"><div class="ayuda">Registra y consulta ventas.</div></div>
+  <div class="campo"><label for="krev">Clave revisor</label><input id="krev" type="password" autocomplete="off" placeholder="X-API-Key revisor"><div class="ayuda">Consulta y dictamina alertas.</div></div>
+ </div>
+ <div class="nota">Las claves solo viven en este navegador y viajan en la cabecera X-API-Key.</div>
+</div>
+
+<div class="tarjeta">
+ <h2>2. Registrar y evaluar una venta (F01 a F04)</h2>
+ <div class="fila" style="margin-bottom:14px"><span class="etq">Ejemplos:</span>
+  <button onclick="preset('normal')">Pago normal</button><button onclick="preset('sospechoso')">Pago sospechoso</button><button onclick="preset('invalido')">Dato inválido</button></div>
+ <div class="rejilla">
+  <div class="campo" data-f="ref"><label for="ref">Referencia de venta</label><div class="caja"><input id="ref" type="text" maxlength="64"><span class="icono"></span></div><div class="ayuda">Opcional, hasta 64 caracteres.</div></div>
+  <div class="campo"><label for="mon">Moneda</label><select id="mon"><option>USD</option><option>PEN</option><option>EUR</option></select><div class="ayuda">Código de 3 letras.</div></div>
+  <div class="campo" data-f="monto"><label for="monto">Monto</label><div class="caja"><input id="monto" type="number" step="any"><span class="icono"></span></div><div class="ayuda">Mayor que 0 y hasta 100000.</div></div>
+  <div class="campo" data-f="hora"><label for="hora">Hora del día</label><div class="caja"><input id="hora" type="number" step="1"><span class="icono"></span></div><div class="ayuda">Entero de 0 a 23.</div></div>
+  <div class="campo" data-f="int"><label for="int">Intentos en la última hora</label><div class="caja"><input id="int" type="number" step="1"><span class="icono"></span></div><div class="ayuda">Entero de 0 a 50.</div></div>
+  <div class="campo" data-f="dist"><label for="dist">Distancia (km)</label><div class="caja"><input id="dist" type="number" step="any"><span class="icono"></span></div><div class="ayuda">De 0 a 20000.</div></div>
+  <div class="campo"><span class="etq">Dispositivo nuevo</span><label class="interruptor"><input type="checkbox" id="disp"><span class="pista"></span><span id="disp-t">No</span></label></div>
+  <div class="campo"><span class="etq">País distinto al habitual</span><label class="interruptor"><input type="checkbox" id="pais"><span class="pista"></span><span id="pais-t">No</span></label></div>
+ </div>
+ <div class="fila" style="margin-top:16px"><button class="primario" onclick="enviar()">Enviar y evaluar</button><span class="nota" style="margin:0">Si un campo está en rojo, la API lo rechazará con HTTP 422.</span></div>
+ <div id="resultado"></div>
+ <pre id="resp">Sin envíos todavía.</pre>
+</div>
+
+<div class="tarjeta">
+ <h2>3. Transacciones registradas (F05)</h2>
+ <div class="fila">
+  <div class="campo buscar" style="flex:1;min-width:200px"><div class="caja"><span class="lupa">&#9906;</span><input id="busca" type="text" placeholder="Buscar por referencia" oninput="pintarTx()"></div></div>
+  <button onclick="cargarTx()">Actualizar</button>
+ </div>
+ <div style="margin-top:10px"><span class="etq">Estado:</span>
+  <label class="radio"><input type="radio" name="fe" value="" checked onchange="pintarTx()">Todos</label>
+  <label class="radio"><input type="radio" name="fe" value="APROBADO" onchange="pintarTx()">Aprobados</label>
+  <label class="radio"><input type="radio" name="fe" value="EN_REVISION_ALERTA" onchange="pintarTx()">En revisión</label></div>
+ <div class="tabla-w"><table id="tx"><thead><tr><th>ID</th><th>Referencia</th><th>Monto</th><th>Hora</th><th>Prob. fraude</th><th>Umbral</th><th>Estado</th><th>Alerta</th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<div class="tarjeta">
+ <h2>4. Alertas y revisión (F06)</h2>
+ <div class="campo" style="max-width:560px"><label for="coment">Comentario de revisión (opcional)</label><textarea id="coment" maxlength="500" placeholder="Se envía al confirmar o descartar una alerta"></textarea><div class="ayuda">Máximo 500 caracteres.</div></div>
+ <div class="fila" style="margin-top:8px"><button onclick="cargarAl()">Actualizar alertas</button></div>
+ <div class="tabla-w"><table id="al"><thead><tr><th>ID</th><th>Transacción</th><th>Score</th><th>Estado de revisión</th><th>Revisado por</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<div class="tarjeta">
+ <h2>5. Evaluación del modelo con datos de prueba (RNF-01 y RNF-02)</h2>
+ <button class="primario" onclick="metricas()">Calcular matriz de confusión</button>
+ <div class="matriz" id="matriz"></div>
+ <div class="nota">Se calcula al momento con el modelo desplegado y data/test.csv (datos sintéticos). No es una medición con pagos reales.</div>
+</div>
+
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let TX=[];
+function tema(){return document.documentElement.dataset.tema;}
+function pintarTema(){const o=tema()==="oscuro";$("tema-i").textContent=o?"\u2600":"\u263E";$("tema-t").textContent=o?"Modo claro":"Modo oscuro";}
+function cambiarTema(){const n=tema()==="oscuro"?"claro":"oscuro";document.documentElement.dataset.tema=n;try{localStorage.setItem("tema",n);}catch(e){}pintarTema();}
+function base(){return $("api").value.trim().replace(/\/+$/,"");}
+function hdr(k){return {"X-API-Key":$(k).value,"Content-Type":"application/json"};}
+async function llamar(ruta,op){try{return await fetch(base()+ruta,op);}catch(e){return null;}}
+const REGLAS={
+ ref:{id:"ref",ok:v=>v.length<=64,msg:"Máximo 64 caracteres.",opc:true},
+ monto:{id:"monto",ok:v=>v!==""&&+v>0&&+v<=100000,msg:"Debe ser mayor que 0 y hasta 100000."},
+ hora:{id:"hora",ok:v=>v!==""&&Number.isInteger(+v)&&+v>=0&&+v<=23,msg:"Entero de 0 a 23."},
+ int:{id:"int",ok:v=>v!==""&&Number.isInteger(+v)&&+v>=0&&+v<=50,msg:"Entero de 0 a 50."},
+ dist:{id:"dist",ok:v=>v!==""&&+v>=0&&+v<=20000,msg:"Debe estar entre 0 y 20000."}};
+function validar(k){const r=REGLAS[k],c=document.querySelector('[data-f="'+k+'"]'),v=$(r.id).value.trim(),h=c.querySelector(".ayuda"),i=c.querySelector(".icono");
+ c.classList.remove("error","valido");
+ if(v===""&&r.opc){return true;}
+ if(r.ok(v)){c.classList.add("valido");i.textContent="\u2713";return true;}
+ c.classList.add("error");i.textContent="!";h.dataset.o=h.dataset.o||h.textContent;h.textContent=r.msg;return false;}
+function limpiarAyuda(k){const h=document.querySelector('[data-f="'+k+'"] .ayuda');if(h.dataset.o)h.textContent=h.dataset.o;}
+Object.keys(REGLAS).forEach(k=>{$(REGLAS[k].id).addEventListener("input",()=>{limpiarAyuda(k);validar(k);});});
+["disp","pais"].forEach(i=>$(i).addEventListener("change",()=>{$(i+"-t").textContent=$(i).checked?"Sí":"No";}));
+function preset(t){
+ const p={normal:["ORD-1001",45.5,14,0,3.2,0,0],sospechoso:["ORD-9999",4800,3,7,3500,1,1],invalido:["ORD-ERR",-15,14,0,3.2,0,0]}[t];
+ $("ref").value=p[0];$("monto").value=p[1];$("hora").value=p[2];$("int").value=p[3];$("dist").value=p[4];
+ $("disp").checked=!!p[5];$("pais").checked=!!p[6];
+ ["disp","pais"].forEach(i=>$(i+"-t").textContent=$(i).checked?"Sí":"No");
+ Object.keys(REGLAS).forEach(k=>{limpiarAyuda(k);validar(k);});}
+function badge(txt,cls){const s=document.createElement("span");s.className="badge "+cls;s.textContent=txt;return s;}
+function bEstado(e){return badge(e==="APROBADO"?"APROBADO":e==="EN_REVISION_ALERTA"?"EN REVISIÓN":e,e==="APROBADO"?"b-ok":"b-mal");}
+function bRev(e){return badge(e,e==="CONFIRMADA_FRAUDE"?"b-mal":e==="DESCARTADA"?"b-ok":"b-neutro");}
+function fila(tb,celdas){const tr=document.createElement("tr");celdas.forEach(c=>{const td=document.createElement("td");if(c instanceof Node)td.appendChild(c);else td.textContent=(c===null||c===undefined)?"":String(c);tr.appendChild(td);});tb.appendChild(tr);}
+function sinRed(){return "No hay respuesta de la API. Revise la URL de la API (arriba) y que el servicio esté encendido.";}
+async function enviar(){
+ const ok=Object.keys(REGLAS).map(validar).every(Boolean);
+ const body={moneda:$("mon").value,monto:Number($("monto").value),hora_dia:Number($("hora").value),intentos_previos_1h:Number($("int").value),distancia_km:Number($("dist").value),es_dispositivo_nuevo:$("disp").checked?1:0,pais_distinto:$("pais").checked?1:0};
+ if($("ref").value.trim())body.referencia_venta=$("ref").value.trim();
+ const r=await llamar("/transacciones",{method:"POST",headers:hdr("kop"),body:JSON.stringify(body)});
+ const res=$("resultado");res.textContent="";
+ if(!r){$("resp").textContent=sinRed();return;}
+ let j;try{j=await r.json();}catch(e){j={};}
+ $("resp").textContent="HTTP "+r.status+(ok?"":"  (enviado con campos inválidos a propósito o por error)")+"\n"+JSON.stringify(j,null,2);
+ if(r.status===201){res.style.marginTop="12px";res.appendChild(bEstado(j.estado));
+  const t=document.createElement("span");t.style.marginLeft="10px";t.textContent="Probabilidad de fraude: "+j.probabilidad_fraude+" (umbral "+j.umbral_usado+")";res.appendChild(t);
+  cargarTx();if($("krev").value)cargarAl();}}
+async function cargarTx(){const r=await llamar("/transacciones?limit=100",{headers:hdr("kop")});
+ if(!r){TX=null;pintarTx(sinRed());return;}
+ if(!r.ok){TX=null;pintarTx("HTTP "+r.status+" (revise la clave de operador)");return;}
+ TX=await r.json();pintarTx();}
+function pintarTx(err){const tb=$("tx").tBodies[0];tb.innerHTML="";
+ if(err){fila(tb,[err,"","","","","","",""]);return;}
+ const q=$("busca").value.trim().toLowerCase(),fe=document.querySelector('input[name=fe]:checked').value;
+ (TX||[]).filter(t=>(!fe||t.estado===fe)&&(!q||String(t.referencia_venta||"").toLowerCase().includes(q)))
+  .forEach(t=>fila(tb,[t.id,t.referencia_venta,t.monto,t.hora_dia,t.probabilidad_fraude,t.umbral_usado,bEstado(t.estado),t.alerta_id]));}
+async function revisar(id,estado){
+ const c=$("coment").value.trim();const body={estado_revision:estado};if(c)body.comentario_revision=c;
+ const r=await llamar("/alertas/"+id+"/revisar",{method:"PATCH",headers:hdr("krev"),body:JSON.stringify(body)});
+ if(!r||!r.ok){$("resp").textContent=r?"HTTP "+r.status+" al revisar la alerta "+id:sinRed();}
+ cargarAl();}
+async function cargarAl(){const r=await llamar("/alertas?limit=100",{headers:hdr("krev")});const tb=$("al").tBodies[0];tb.innerHTML="";
+ if(!r){fila(tb,[sinRed(),"","","","",""]);return;}
+ if(!r.ok){fila(tb,["HTTP "+r.status+" (revise la clave de revisor)","","","","",""]);return;}
+ (await r.json()).forEach(a=>{const d=document.createElement("span");d.className="fila";
+  [["CONFIRMADA_FRAUDE","Confirmar fraude","peligro"],["DESCARTADA","Descartar",""]].forEach(([e,t,c])=>{const b=document.createElement("button");b.textContent=t;if(c)b.className=c;b.onclick=()=>revisar(a.id,e);d.appendChild(b);});
+  fila(tb,[a.id,a.transaccion_id,a.score_original,bRev(a.estado_revision),a.revisado_por,d]);});}
+async function metricas(){const m=$("matriz");m.innerHTML="";const r=await llamar("/demo/metricas");
+ if(!r||!r.ok){m.textContent=r?"HTTP "+r.status:sinRed();return;}
+ const j=await r.json();
+ [["Fraudes detectados (VP)",j.vp],["Fraudes no detectados (FN)",j.fn],["Falsas alertas (FP)",j.fp],["Legítimos aprobados (VN)",j.vn],
+  ["% fraudes detectados",j.pct_fraudes_detectados+" %"],["% legítimos bloqueados",j.pct_legitimos_bloqueados+" %"],["Umbral",j.umbral],["Muestras",j.muestras]]
+ .forEach(([e,v])=>{const d=document.createElement("div");d.className="m";const b=document.createElement("b");b.textContent=v;const s=document.createElement("span");s.textContent=e;d.appendChild(b);d.appendChild(s);m.appendChild(d);});}
+async function salud(){const p=$("pt");const r=await llamar("/health");
+ if(!r||!r.ok){$("salud").textContent="sin respuesta de la API";p.className="punto off";return;}
+ const j=await r.json();$("salud").textContent="servicio "+j.status+" · BD "+j.database+" · modelo "+(j.modelo_cargado?"cargado":"NO cargado")+" ("+j.modelo_version+")";p.className="punto "+(j.status==="ok"&&j.modelo_cargado?"on":"off");}
+(function(){let a="";try{a=new URLSearchParams(location.search).get("api")||localStorage.getItem("api")||"";}catch(e){}
+ $("api").value=a;$("api").addEventListener("change",()=>{try{localStorage.setItem("api",$("api").value.trim());}catch(e){}salud();});
+ pintarTema();preset("normal");salud();})();
+</script></body></html>

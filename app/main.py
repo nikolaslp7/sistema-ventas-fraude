@@ -825,3 +825,16 @@ def revisar_alerta(
 from app.demo import router as demo_router  # noqa: E402
 
 app.include_router(demo_router)
+
+# CORS: permite que la página estática (p. ej. en Vercel) llame a esta API.
+# CORS_ORIGINS = lista separada por comas; por defecto "*" (sin cookies, la auth va en X-API-Key).
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+
+_origenes = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_origenes,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["X-API-Key", "Content-Type"],
+)
