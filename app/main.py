@@ -79,8 +79,12 @@ def _es_entorno_produccion() -> bool:
 
 def normalize_database_url(raw_url: str) -> str:
     """Normaliza URLs postgres:// de plataformas PaaS (como Render) para SQLAlchemy 2.x."""
+    # Se fija el conector psycopg2 (el de requirements.txt): SQLAlchemy 2.1+ usa
+    # psycopg (v3) por defecto con "postgresql://", que no está instalado.
     if raw_url.startswith("postgres://"):
-        return "postgresql://" + raw_url[len("postgres://") :]
+        return "postgresql+psycopg2://" + raw_url[len("postgres://") :]
+    if raw_url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + raw_url[len("postgresql://") :]
     return raw_url
 
 
