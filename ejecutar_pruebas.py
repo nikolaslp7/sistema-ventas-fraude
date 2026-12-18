@@ -495,11 +495,19 @@ def main() -> int:
     c = Ctx(a.url, a.key_op, a.key_rev, a.ejecutor, a)
     inicio = datetime.now()
     print(f"Despertando el servicio (puede tardar hasta 1 minuto)... {a.url}")
-    try:
-        h = c.req("GET", "/health")
-        salud = h.json()
-    except Exception as exc:  # noqa: BLE001
-        print(f"No hay respuesta de la API: {exc}")
+    salud = None
+    for intento in range(1, 16):  # hasta ~2.5 minutos mientras Render despierta el servicio
+        try:
+            h = c.req("GET", "/health")
+            if h.status_code == 200:
+                salud = h.json()
+                break
+            print(f"  intento {intento}: HTTP {h.status_code}, el servicio aún no está listo...")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  intento {intento}: sin respuesta válida ({type(exc).__name__}), reintentando...")
+        time.sleep(10)
+    if salud is None:
+        print("La API no respondió correctamente. Abra la URL /health en el navegador; si no muestra 'status: ok', revise el servicio en Render.")
         return 1
     print(f"Servicio: {salud}\n")
 
