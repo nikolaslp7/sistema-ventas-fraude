@@ -819,3 +819,9 @@ def revisar_alerta(
         ) from exc
 
     return AlertaResponse.model_validate(alerta)
+
+
+# Página de demostración (/demo)
+from app.demo import router as demo_router  # noqa: E402
+
+app.include_router(demo_router)
